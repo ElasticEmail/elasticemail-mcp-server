@@ -217,7 +217,7 @@ Group | Tool | Parameters | Description
 *ContactsManagement* | **CreateList** | `listName`, `emails` | Create a list with the given contacts
 *ContactsManagement* | **AddContactsToList** | `listName`, `emails` | Add contacts to a list
 *ContactsManagement* | **RemoveContactsFromList** (bool) | `listName`, `contacts?` or `rule?` | Remove contacts from a list
-*CampaignManagement* | **CreateCampaign** | `campaignData` | Create and send a campaign
+*CampaignManagement* | **CreateCampaign** | `campaignData` | Create a campaign (saved as a draft unless the status is set to active)
 *CampaignManagement* | **ListCampaigns** | | Load campaigns
 *CampaignManagement* | **GetCampaign** | `name` | Load a campaign
 *CampaignManagement* | **UpdateCampaign** | `campaignData` | Update a campaign (change its status to start it again)

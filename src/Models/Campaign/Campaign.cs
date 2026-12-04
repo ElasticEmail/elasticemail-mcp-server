@@ -27,7 +27,7 @@ public class Campaign
     /// <summary>
     /// Campaign status
     /// </summary>
-    public CampaignStatus Status { get; set; }
+    public CampaignStatus Status { get; set; } = CampaignStatus.Draft;
 
     /// <summary>
     /// Recipients this campaign should be sent to

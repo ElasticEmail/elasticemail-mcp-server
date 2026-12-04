@@ -9,10 +9,11 @@ namespace ElasticEmail.Mcp.Service.Tools;
 [McpServerToolType]
 public class CampaignManagement(IHttpClientService httpClientService, McpSerializationService mcpSerializationService)
 {
-    [McpServerTool, Description("Creates and sends a new campaign. " +
-                                "By default, the campaign status is set to active, and the campaign is sent immediately upon creation." +
-                                "To delay sending, set the status to paused." +
-                                "You can also create draft campaign and finish creation proccess later.")]
+    [McpServerTool(Destructive = true, OpenWorld = true, ReadOnly = false),
+     Description("Creates a new campaign. " +
+                 "By default, the campaign status is set to draft, and nothing is sent. " +
+                 "To send the campaign immediately upon creation, set the status to active. " +
+                 "A draft campaign can be started later by updating its status to active.")]
     public async Task<string> CreateCampaign(Campaign campaignData)
     {
         if (!campaignData.AllRequiredDataProvided())

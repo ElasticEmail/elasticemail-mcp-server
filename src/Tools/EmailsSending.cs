@@ -14,7 +14,7 @@ public class EmailSending(
     ITemplatesDataService templatesManagement,
     IAccountDataService accountDataService)
 {
-    [McpServerTool, Description("Send bulk emails")]
+    [McpServerTool(Destructive = true, OpenWorld = true, ReadOnly = false), Description("Send bulk emails")]
     public async Task<string> SendBulkEmails([Description("Input email data: content, recipients list, subject")] InputEmailData emailData)
     {
         emailData = await VerifySender(emailData);
