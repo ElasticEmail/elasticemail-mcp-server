@@ -20,13 +20,13 @@ public class TemplatesDataService(IHttpClientService httpClientService) : ITempl
 
         using HttpClient httpClient = httpClientService.GetClient();
 
-        var result = await httpClient.GetAsync("/v4/templates/" + name);
+        var result = await httpClient.GetAsync("templates/" + ElasticEmailApi.Segment(name));
         if (!result.IsSuccessStatusCode)
         {
             Log.Error("Failed to fetch template. {0}", result.StatusCode);
-            return new EmailTemplate() { Name = name };
         }
 
-        return await EmailTemplate.FromApi(result.Content, name) ?? new EmailTemplate() { Name = name };
+        var data = await result.ReadDataAsync();
+        return EmailTemplate.FromApi(data?.GetRawText() ?? "{}", name) ?? new EmailTemplate() { Name = name };
     }
 }

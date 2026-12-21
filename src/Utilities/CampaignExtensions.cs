@@ -52,4 +52,28 @@ public static class CampaignExtensions
 
         return isAllRequiredData;
     }
+
+    /// <summary>
+    /// Builds the API v5 CampaignToSave body. The tool's input keeps its own field names; only Poolname is PoolName in v5.
+    /// </summary>
+    public static object ToApiRequest(this Campaign data)
+    {
+        return new
+        {
+            data.Name,
+            data.Status,
+            data.Recipients,
+            data.Options,
+            Content = data.Content?.Select(content => new
+            {
+                PoolName = string.IsNullOrWhiteSpace(content.Poolname) ? null : content.Poolname,
+                content.From,
+                content.ReplyTo,
+                content.Subject,
+                content.TemplateName,
+                content.AttachFiles,
+                content.Utm
+            }).ToList()
+        };
+    }
 }

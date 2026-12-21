@@ -4,12 +4,12 @@
 
 # Elastic Email MCP Server
 
-The official [Model Context Protocol](https://modelcontextprotocol.io) server for the [Elastic Email](https://elasticemail.com) REST API v4. Written in C# / .NET.
+The official [Model Context Protocol](https://modelcontextprotocol.io) server for the [Elastic Email](https://elasticemail.com) REST API v5. Written in C# / .NET.
 
 [![MCP](https://img.shields.io/badge/MCP-Streamable%20HTTP-111111?logo=modelcontextprotocol&logoColor=white)](https://modelcontextprotocol.io)
 [![.NET](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet)](https://dotnet.microsoft.com/download/dotnet/10.0)
 [![Tools](https://img.shields.io/badge/tools-26-0A7BBB)](#tools)
-[![API](https://img.shields.io/badge/API-v4-0A7BBB)](https://elasticemail.com/developers/api-documentation/rest-api)
+[![API](https://img.shields.io/badge/API-v5-0A7BBB)](https://docs.elasticemail.com/docs/api-reference/v5)
 [![Hosted](https://img.shields.io/badge/hosted-mcp.elasticemail.com-0A7BBB)](https://help.elasticemail.com/en/articles/12595879-elastic-email-mcp)
 [![mcptry](https://mcptry.com/badge/com.elasticemail/mcp)](https://mcptry.com/servers/com.elasticemail/mcp)
 [![Elastic Email MCP connector](https://glama.ai/mcp/connectors/com.elasticemail/mcp/badges/score.svg)](https://glama.ai/mcp/connectors/com.elasticemail/mcp)
@@ -73,7 +73,7 @@ The rest of this README is about running the server yourself.
 | Network | Port **5001** open for HTTP, outbound HTTPS to `api.elasticemail.com` |
 | MCP client | Any client that supports MCP over HTTP |
 
-You'll also need an Elastic Email **API key**. You can create one in your [API settings](https://app.elasticemail.com/marketing/settings/new/manage-api). Give it **view and modify** access to Account, Templates, Campaigns, Contacts, Files and Send HTTP, and at least **view** access to Access Tokens. The server rejects keys that can't list API keys.
+You'll also need an Elastic Email **API key**. You can create one in your [API settings](https://app.elasticemail.com/marketing/settings/new/manage-api). Give it **view and modify** access to Templates, Campaigns, Contacts and Send HTTP, and at least **view** access to Reports and Channels. The server rejects keys the API doesn't recognize.
 
 ## Installation
 
@@ -98,7 +98,7 @@ The build restores its NuGet dependencies ([ModelContextProtocol.AspNetCore](htt
 dotnet run --project src/ElasticEmail.Mcp.Service.csproj
 ```
 
-The server listens on `http://0.0.0.0:5001/` and writes daily rolling logs to the working directory.
+The server listens on `http://0.0.0.0:5001/` and writes daily rolling logs to the working directory. It calls `https://api.elasticemail.com/v5`; to use another API address, set the `ElasticEmail__ApiBaseUrl` environment variable.
 
 ### Connect VS Code (GitHub Copilot)
 
@@ -164,7 +164,7 @@ Ask your assistant something like:
 - "Create a list called *beta-testers* with jane@example.com and john@example.com."
 - "Show me open and click statistics for all my campaigns."
 
-The `from` address must use a domain you've [verified in your Elastic Email account](https://help.elasticemail.com/en/articles/4934400-how-to-verify-your-domain). If you leave it out, the server uses your account's default sender.
+The `from` address must use a domain you've [verified in your Elastic Email account](https://help.elasticemail.com/en/articles/4934400-how-to-verify-your-domain). If you leave it out, the server uses the sender of the template you name.
 
 ## More examples
 
@@ -178,9 +178,9 @@ More complete, runnable samples are in the **[Elastic Email examples repository]
 
 | Header | Sent by | Used for |
 | --- | --- | --- |
-| `X-Auth-Token` | Your MCP client, on every request | Your Elastic Email API key. The server checks it against `GET /v4/security/apikeys` and forwards it on every API call. |
+| `X-Auth-Token` | Your MCP client, on every request | Your Elastic Email API key. The server checks it against `GET /v5/statistics` and forwards it on every API call. |
 
-Requests without the header, or with a key the API rejects, get `401 Unauthorized`.
+Requests without the header, or with a key the API rejects (`401`), get `401 Unauthorized`. If the API can't be reached to check the key, they get `503`.
 
 This repository supports API keys only. OAuth sign-in is available on the [hosted server](#hosted-server).
 
@@ -189,15 +189,15 @@ This repository supports API keys only. OAuth sign-in is available on the [hoste
 
 ## API limits
 
-The server calls the Elastic Email API v4 with your key, so the API's limits apply:
+The server calls the Elastic Email API v5 with your key, so the API's [limits](https://docs.elasticemail.com/docs/api-reference/v5#limits) apply:
 
-- Up to **20 concurrent connections** per account. The API doesn't return `429`; a `5xx` under load means slow down and retry with backoff
-- A request with no response for about **50 seconds** fails with a gateway error (`5xx`)
-- Up to **50 recipients** per `POST /emails/transactional` and **1000 contacts or suppressions** per upload (`413` above that)
+- Up to **20 concurrent connections** per account. Past the rate limit the API returns `429` with the code `rate_limited`; the tool error says how many seconds to wait before retrying
+- A request with no response for **50 seconds** fails with a gateway error (`504`)
+- Up to **50 recipients** per `POST /emails/transactional` (`400 too_many_recipients` above that) and **1000 contacts or suppressions** per upload
 
 ## Tools
 
-The server exposes **26 tools** in 6 groups: `EmailSending`, `ContactsManagement`, `CampaignManagement`, `SegmentsManagement`, `TemplatesManagement` and `HealthCheck`. Most tools return the API's JSON response as a string. Tools marked **bool** return only `true` or `false`.
+The server exposes **26 tools** in 6 groups: `EmailSending`, `ContactsManagement`, `CampaignManagement`, `SegmentsManagement`, `TemplatesManagement` and `HealthCheck`. Most tools return the `data` of the API's JSON response as a string; list tools return `data` and `page`. Tools marked **bool** return only `true` or `false`. A failed call is returned as a tool error with the API's error `code` and its `detail` (or `title`).
 
 <details>
 <summary><strong>Show all tools</strong></summary>
@@ -237,12 +237,12 @@ Your MCP client shows each tool's full description and input schema. The source 
 
 ## Versioning
 
-The server follows the Elastic Email API v4. Releases and release notes are listed in [GitHub Releases](https://github.com/ElasticEmail/elasticemail-mcp-server/releases).
+The server follows the Elastic Email API v5. Releases and release notes are listed in [GitHub Releases](https://github.com/ElasticEmail/elasticemail-mcp-server/releases).
 
 <details>
 <summary>Build details</summary>
 
-- API version: 4.0.0
+- API version: 5.0.0
 - Target framework: `net10.0`
 - MCP SDK: `ModelContextProtocol.AspNetCore` 0.4.0-preview.3
 - Transport: HTTP (Streamable HTTP and SSE), port 5001
@@ -265,7 +265,7 @@ This project follows the [Contributor Covenant Code of Conduct](CODE_OF_CONDUCT.
 > The fastest way to get help is the **chat widget on [elasticemail.com](https://elasticemail.com)**. Our support team can help with your account, sending, deliverability and API questions.
 
 - 💬 [Chat with support on elasticemail.com](https://elasticemail.com) (preferred)
-- 📚 [API documentation](https://elasticemail.com/developers/api-documentation/rest-api)
+- 📚 [API documentation](https://docs.elasticemail.com/docs/api-reference/v5)
 - 🧭 [Hosted MCP guide](https://help.elasticemail.com/en/articles/12595879-elastic-email-mcp)
 - 🧪 [Examples repository](https://github.com/ElasticEmail/elasticemail-examples)
 - 🐛 [GitHub issues](https://github.com/ElasticEmail/elasticemail-mcp-server/issues), for bugs in this server only

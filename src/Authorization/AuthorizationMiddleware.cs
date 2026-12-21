@@ -1,6 +1,6 @@
-﻿using System.Net;
+﻿using System.Globalization;
+using System.Net;
 using Microsoft.Extensions.Caching.Memory;
-using Newtonsoft.Json.Linq;
 using Serilog;
 
 namespace ElasticEmail.Mcp.Service.Authorization;
@@ -10,16 +10,25 @@ public class AuthorizationMiddleware
     private readonly RequestDelegate _next;
     private const string ApiKeyName = "X-Auth-Token";
     private const int NotAuthorizedResponseCode = 401;
+    private const int ServiceUnavailableResponseCode = 503;
     private readonly HttpClient _httpClient;
     private readonly IMemoryCache _cache;
 
-    public AuthorizationMiddleware(RequestDelegate next, IMemoryCache cache)
+    [ActivatorUtilitiesConstructor]
+    public AuthorizationMiddleware(RequestDelegate next, IMemoryCache cache, IConfiguration configuration)
+        : this(next, cache, new HttpClient { BaseAddress = ElasticEmailApi.BaseAddress(configuration) })
+    {
+    }
+
+    /// <summary>
+    /// Used by tests to pass an HttpClient with its BaseAddress set.
+    /// </summary>
+    public AuthorizationMiddleware(RequestDelegate next, IMemoryCache cache, HttpClient httpClient)
     {
         _next = next;
         _cache = cache;
-        _httpClient = new HttpClient();
-        _httpClient.BaseAddress = new Uri("https://api.elasticemail.com");
-        _httpClient.DefaultRequestHeaders.Add("Accept", "application/json");
+        _httpClient = httpClient;
+        ElasticEmailApi.AddDefaultHeaders(_httpClient);
     }
 
     public async Task InvokeAsync(HttpContext context)
@@ -31,10 +40,18 @@ public class AuthorizationMiddleware
             return;
         }
 
-        if (!(await ApiKeyIsValid(extractedApiKey)))
+        var check = await CheckApiKey(extractedApiKey);
+        if (check == ApiKeyCheck.Invalid)
         {
             context.Response.StatusCode = NotAuthorizedResponseCode;
             await context.Response.WriteAsync("Unauthorized client");
+            return;
+        }
+
+        if (check == ApiKeyCheck.Unknown)
+        {
+            context.Response.StatusCode = ServiceUnavailableResponseCode;
+            await context.Response.WriteAsync("Could not verify the API key: the Elastic Email API did not answer. Try again later.");
             return;
         }
 
@@ -47,40 +64,48 @@ public class AuthorizationMiddleware
         await _next(context);
     }
 
-    /// <summary>
-    /// Confirms api key is valid and allowed to access api
-    /// </summary>
-    /// <param name="clientApiKey">Api key from mcp (sse) request header</param>
-    /// <returns>True if api key has access</returns>
-    private async Task<bool> ApiKeyIsValid(string? clientApiKey)
+    public enum ApiKeyCheck
     {
-        if (!string.IsNullOrWhiteSpace(clientApiKey))
+        Valid,
+        Invalid,
+        Unknown
+    }
+
+    /// <summary>
+    /// Confirms the api key is recognized by API v5.
+    /// Every v5 endpoint requires some access level, so there is no call that needs only a valid key. API v5 checks
+    /// the key before its access levels: 401 (unauthenticated) means the key is missing, wrong or expired, while
+    /// 403 means a valid key without the access level that endpoint needs. So the key is valid unless the API answers 401.
+    /// GET /statistics for the last minute is a single small summary, readable with the ViewReports level.
+    /// </summary>
+    /// <param name="clientApiKey">Api key from mcp request header</param>
+    /// <returns>Whether the api key is valid, or Unknown when the API couldn't tell (429, 5xx, no connection)</returns>
+    public async Task<ApiKeyCheck> CheckApiKey(string? clientApiKey)
+    {
+        if (string.IsNullOrWhiteSpace(clientApiKey))
+            return ApiKeyCheck.Invalid;
+
+        var from = DateTime.UtcNow.AddMinutes(-1).ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture);
+        using var request = new HttpRequestMessage(HttpMethod.Get, "statistics?from=" + Uri.EscapeDataString(from));
+        request.Headers.Add(ApiKeyName, clientApiKey);
+
+        try
         {
-            _httpClient.DefaultRequestHeaders.Remove(ApiKeyName);
-            _httpClient.DefaultRequestHeaders.Add(ApiKeyName, clientApiKey);
-            try
-            {
-                var result = await _httpClient.GetAsync("/v4/security/apikeys");
-                Log.Information("Security call status: " + result.StatusCode);
-                if (result.StatusCode != HttpStatusCode.OK)
-                {
-                    return false;
-                }
+            using var result = await _httpClient.SendAsync(request);
+            Log.Information("Security call status: " + result.StatusCode);
 
-                var content = await result.Content.ReadAsStringAsync();
-                var apiKeys = JToken.Parse(content);
-                if (apiKeys.Type == JTokenType.Array)
-                {
-                    return apiKeys.Any();
-                }
-            }
-            catch (Exception ex)
-            {
-                Log.Error(ex.Message);
-                return false;
-            }
+            if (result.IsSuccessStatusCode || result.StatusCode == HttpStatusCode.Forbidden)
+                return ApiKeyCheck.Valid;
+
+            if (result.StatusCode == HttpStatusCode.Unauthorized)
+                return ApiKeyCheck.Invalid;
+
+            return ApiKeyCheck.Unknown;
         }
-
-        return false;
+        catch (Exception ex)
+        {
+            Log.Error(ex.Message);
+            return ApiKeyCheck.Unknown;
+        }
     }
 }

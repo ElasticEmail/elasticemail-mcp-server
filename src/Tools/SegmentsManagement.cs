@@ -14,26 +14,26 @@ public class SegmentsManagement(IHttpClientService httpClientService, McpSeriali
         using var content = mcpSerializationService.ToJsonContent(segmentData);
         using HttpClient httpClient = httpClientService.GetClient();
 
-        var result = await httpClient.PostAsync("/v4/segments", content);
+        var result = await httpClient.PostAsync("segments", content);
         if (!result.IsSuccessStatusCode)
         {
             Log.Error("Failed to add segment {0}", result.StatusCode);
         }
 
-        return await result.Content.ReadAsStringAsync();
+        return await result.ReadDataJsonAsync();
     }
 
     [McpServerTool, Description("Get existing segments")]
     public async Task<string> GetSegments()
     {
         using HttpClient httpClient = httpClientService.GetClient();
-        var result = await httpClient.GetAsync("/v4/segments");
+        var result = await httpClient.GetAsync("segments");
         if (!result.IsSuccessStatusCode)
         {
             Log.Error("Failed to fetch segments {0}, {1}", result.StatusCode, result.ReasonPhrase);
         }
 
-        return await result.Content.ReadAsStringAsync();
+        return await result.ReadListJsonAsync();
     }
 
     [McpServerTool, Description("Get existing segment by name")]
@@ -46,12 +46,12 @@ public class SegmentsManagement(IHttpClientService httpClientService, McpSeriali
         }
 
         using HttpClient httpClient = httpClientService.GetClient();
-        var result = await httpClient.GetAsync("/v4/segments/" + name);
+        var result = await httpClient.GetAsync("segments/" + ElasticEmailApi.Segment(name));
         if (!result.IsSuccessStatusCode)
         {
             Log.Error("Failed to fetch {0} segment: {1}", name, result.StatusCode);
         }
 
-        return await result.Content.ReadAsStringAsync();
+        return await result.ReadDataJsonAsync();
     }
 }

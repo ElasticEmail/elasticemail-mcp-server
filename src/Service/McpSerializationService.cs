@@ -10,8 +10,10 @@ public class McpSerializationService
     {
         IncludeFields = true,
         WriteIndented = true,
-        DefaultIgnoreCondition = JsonIgnoreCondition.Never,
-        PropertyNameCaseInsensitive = true
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+        PropertyNameCaseInsensitive = true,
+        // API v5 enums are strings, e.g. "Html" or "Draft"
+        Converters = { new JsonStringEnumConverter() }
     };
 
     public StringContent ToJsonContent(object obj)

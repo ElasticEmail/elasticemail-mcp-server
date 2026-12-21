@@ -48,7 +48,7 @@ dotnet build src/ElasticEmail.Mcp.Service.sln
 dotnet run --project src/ElasticEmail.Mcp.Service.csproj
 ```
 
-The repository has no automated tests yet. Test your change by connecting an MCP client (see the [README](README.md#quick-start)) and calling the tools you touched. The [MCP Inspector](https://github.com/modelcontextprotocol/inspector) (`npx @modelcontextprotocol/inspector`) is handy for calling tools directly.
+Run the tests with `dotnet test src/ElasticEmail.Mcp.Service.sln`. They call the tools against a fake API, so they need no API key. Also test your change by connecting an MCP client (see the [README](README.md#quick-start)) and calling the tools you touched. The [MCP Inspector](https://github.com/modelcontextprotocol/inspector) (`npx @modelcontextprotocol/inspector`) is handy for calling tools directly.
 
 Don't add new runtime dependencies without discussing it in an issue first.
 
@@ -56,7 +56,7 @@ Don't add new runtime dependencies without discussing it in an issue first.
 
 1. Fork the repository and create a branch from `master` (`git checkout -b fix/short-description`).
 2. Keep each change focused. One logical change per pull request.
-3. Make sure `dotnet build` passes and you've tried the affected tools from an MCP client.
+3. Make sure `dotnet build` and `dotnet test` pass and you've tried the affected tools from an MCP client.
 4. Update the [README](README.md#tools) tool table if you add, rename or remove a tool.
 5. Open a pull request against `master` and fill in the template.
 

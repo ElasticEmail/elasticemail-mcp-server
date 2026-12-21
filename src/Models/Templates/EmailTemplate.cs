@@ -10,11 +10,17 @@ public class EmailTemplate
     public required string Name { get; set; }
     public string Subject { get; set; }
     public List<BodyPart> Body { get; set; }
+    [JsonProperty("DateAdded")]
     public DateTime?  Added { get; set; }
+    [JsonProperty("TemplateType")]
     public TemplateType Type { get; set; }
+    [JsonProperty("TemplateScope")]
     public ScopeType Scope { get; set; }
 
-    public static async Task<EmailTemplate?> FromApi(HttpContent content, string name)
+    /// <summary>
+    /// Reads a template from the data of an API v5 GET /templates/{templateName} response.
+    /// </summary>
+    public static EmailTemplate? FromApi(string dataJson, string name)
     {
         EmailTemplate? result = null;
         if (string.IsNullOrEmpty(name))
@@ -22,8 +28,10 @@ public class EmailTemplate
 
         try
         {
-            var jsonContent = await content.ReadAsStringAsync();
-            result = JsonConvert.DeserializeObject<EmailTemplate>(jsonContent);
+            result = JsonConvert.DeserializeObject<EmailTemplate>(dataJson);
+            if (result is null)
+                return null;
+
             if (string.IsNullOrEmpty(result.Name))
                 result.Name = name;
         }

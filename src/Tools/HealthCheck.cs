@@ -15,10 +15,10 @@ public class HealthCheck(IHttpClientService httpClientService)
         try
         {
             var client = httpClientService.GetClient();
-            var result = await client.GetAsync("/v4/list");
+            var result = await client.GetAsync("lists?limit=1");
             return result.IsSuccessStatusCode ? "healthy" : "server up, api connection not healthy: " + result.StatusCode;
         }
-        catch (Exception e)
+        catch (Exception)
         {
             return "not healthy";
         }

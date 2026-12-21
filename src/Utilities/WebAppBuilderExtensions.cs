@@ -13,7 +13,6 @@ public static class WebAppBuilderExtensions
         builder.Services.AddScoped<IHttpClientService, HttpClientService>();
         builder.Services.AddScoped<McpSerializationService>();
         builder.Services.AddScoped<ITemplatesDataService, TemplatesDataService>();
-        builder.Services.AddScoped<IAccountDataService, AccountDataService>();
 
         builder.Services.AddMemoryCache();
         builder.Services

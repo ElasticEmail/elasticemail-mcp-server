@@ -5,21 +5,17 @@ using Utm;
 public class EmailContent
 {
     /// <summary>
-    /// List of e-mail body parts, with user-provided MIME types (text/html, text/plain etc)
+    /// List of e-mail body parts, at most one of each type (Html, PlainText, Amp)
     /// </summary>
-    public List<BodyPart>? Body { get; set; }
+    public List<EmailBodyPart>? Body { get; set; }
     /// <summary>
     /// A key-value collection of custom merge fields, shared between recipients. Should be used in e-mail body like so: {firstname}, {lastname} etc.
     /// </summary>
-    public Dictionary<string, string>? Merge { get; set; }
-    /// <summary>
-    /// Attachments provided by sending binary data
-    /// </summary>
-    public List<MessageAttachment>? Attachments { get; set; }
+    public List<EmailField>? Merge { get; set; }
     /// <summary>
     /// A key-value collection of custom e-mail headers.
     /// </summary>
-    public Dictionary<string, string>? Headers { get; set; }
+    public List<EmailField>? Headers { get; set; }
     /// <summary>
     /// Postback header.
     /// </summary>
@@ -33,7 +29,7 @@ public class EmailContent
     /// Your e-mail with an optional name (e.g.: John Doe &lt;email@domain.com&gt;)
     /// </summary>
     /// <example>John Doe &lt;email@domain.com&gt;</example>
-    public required string From { get; set; }
+    public string? From { get; set; }
     /// <summary>
     /// To what address should the recipients reply to (e.g. John Doe &lt;email@domain.com&gt;)
     /// </summary>

@@ -21,29 +21,29 @@ public class CampaignManagement(IHttpClientService httpClientService, McpSeriali
             return string.Empty;
         }
 
-        using var content = mcpSerializationService.ToJsonContent(campaignData);
+        using var content = mcpSerializationService.ToJsonContent(campaignData.ToApiRequest());
         using HttpClient httpClient = httpClientService.GetClient();
 
-        var result = await httpClient.PostAsync("/v4/campaigns", content);
+        var result = await httpClient.PostAsync("campaigns", content);
         if (!result.IsSuccessStatusCode)
         {
             Log.Error("Failed to add campaign. {0}", result.StatusCode);
         }
 
-        return await result.Content.ReadAsStringAsync();
+        return await result.ReadDataJsonAsync();
     }
 
     [McpServerTool, Description("List existing campaigns")]
     public async Task<string> ListCampaigns()
     {
         using HttpClient httpClient = httpClientService.GetClient();
-        var result = await httpClient.GetAsync("/v4/campaigns");
+        var result = await httpClient.GetAsync("campaigns");
         if (!result.IsSuccessStatusCode)
         {
             Log.Error("Failed to fetch campaigns. {0}", result.StatusCode);
         }
 
-        return await result.Content.ReadAsStringAsync();
+        return await result.ReadListJsonAsync();
     }
 
     [McpServerTool, Description("Get existing campaign")]
@@ -56,13 +56,13 @@ public class CampaignManagement(IHttpClientService httpClientService, McpSeriali
         }
 
         using HttpClient httpClient = httpClientService.GetClient();
-        var result = await httpClient.GetAsync("/v4/campaigns/" + name);
+        var result = await httpClient.GetAsync("campaigns/" + ElasticEmailApi.Segment(name));
         if (!result.IsSuccessStatusCode)
         {
             Log.Error("Failed to get campaign {0}. {1}", name, result.StatusCode);
         }
 
-        return await result.Content.ReadAsStringAsync();
+        return await result.ReadDataJsonAsync();
     }
 
     [McpServerTool, Description("Pause selected capaign")]
@@ -76,11 +76,11 @@ public class CampaignManagement(IHttpClientService httpClientService, McpSeriali
 
         using HttpClient httpClient = httpClientService.GetClient();
         var content = new StringContent(string.Empty);
-        var result = await httpClient.PutAsync($"/v4/campaigns/{name}/pause", content);
+        var result = await httpClient.PutAsync($"campaigns/{ElasticEmailApi.Segment(name)}/pause", content);
         if (!result.IsSuccessStatusCode)
         {
             Log.Error("Failed to pause campaign {0}. {1}", name, result.StatusCode);
-            return false;
+            await result.EnsureApiSuccessAsync();
         }
 
         return true;
@@ -98,15 +98,15 @@ public class CampaignManagement(IHttpClientService httpClientService, McpSeriali
         Log.Information("data provided");
 
         using HttpClient httpClient = httpClientService.GetClient();
-        var content = mcpSerializationService.ToJsonContent(campaignData);
-        var result = await httpClient.PutAsync($"/v4/campaigns/{campaignData.Name}", content);
+        // API v5 updates a campaign with PUT and the complete definition
+        using var content = mcpSerializationService.ToJsonContent(campaignData.ToApiRequest());
+        var result = await httpClient.PutAsync($"campaigns/{ElasticEmailApi.Segment(campaignData.Name)}", content);
         if (!result.IsSuccessStatusCode)
         {
             Log.Error("Failed to update campaign {0}. {1} {2}", campaignData.Name, result.StatusCode, await result.Content.ReadAsStringAsync());
-            return "Not updated";
         }
 
-        return await result.Content.ReadAsStringAsync();
+        return await result.ReadDataJsonAsync();
     }
 
     [McpServerTool, Description("Get campaign selected by name statistics")]
@@ -119,25 +119,25 @@ public class CampaignManagement(IHttpClientService httpClientService, McpSeriali
         }
 
         using HttpClient httpClient = httpClientService.GetClient();
-        var result = await httpClient.GetAsync($"/v4/statistics/campaigns/{name}");
+        var result = await httpClient.GetAsync($"statistics/campaigns/{ElasticEmailApi.Segment(name)}");
         if (!result.IsSuccessStatusCode)
         {
             Log.Error("Failed to get campaign {0} statistics. {1} {2}", name, result.StatusCode, result.ReasonPhrase);
         }
 
-        return await result.Content.ReadAsStringAsync();
+        return await result.ReadDataJsonAsync();
     }
 
     [McpServerTool, Description("Get all campaigns statistics")]
     public async Task<string> GetAllCampaignStatistics()
     {
         using HttpClient httpClient = httpClientService.GetClient();
-        var result = await httpClient.GetAsync("/v4/statistics/campaigns");
+        var result = await httpClient.GetAsync("statistics/campaigns");
         if (!result.IsSuccessStatusCode)
         {
             Log.Error("Failed to get campaign statistics. {0} {1}", result.StatusCode, result.ReasonPhrase);
         }
 
-        return await result.Content.ReadAsStringAsync();
+        return await result.ReadListJsonAsync();
     }
 }

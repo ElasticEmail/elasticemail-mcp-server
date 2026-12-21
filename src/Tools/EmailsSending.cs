@@ -1,98 +1,92 @@
-﻿using ElasticEmail.Mcp.Service.Models.Emails;
+﻿using System.Net.Http.Headers;
+using ElasticEmail.Mcp.Service.Models.Emails;
 using System.ComponentModel;
-using ElasticEmail.Mcp.Service.Data;
 using ElasticEmail.Mcp.Service.Utilities;
+using ModelContextProtocol;
 using ModelContextProtocol.Server;
 using Serilog;
+using File = ElasticEmail.Mcp.Service.Models.Emails.File;
 
 namespace ElasticEmail.Mcp.Service.Tools;
 
 [McpServerToolType]
 public class EmailSending(
     IHttpClientService httpClientService,
-    McpSerializationService mcpSerializationService,
-    ITemplatesDataService templatesManagement,
-    IAccountDataService accountDataService)
+    McpSerializationService mcpSerializationService)
 {
     [McpServerTool, Description("Send bulk emails")]
     public async Task<string> SendBulkEmails([Description("Input email data: content, recipients list, subject")] InputEmailData emailData)
     {
-        emailData = await VerifySender(emailData);
+        emailData = VerifySender(emailData);
 
-        EmailMessageData messageData = (EmailMessageData) await ApplyTemplate(emailData.ConvertToEmailData(), emailData.TemplateName);
-        using var content = mcpSerializationService.ToJsonContent(messageData);
-
-        using var httpClient = httpClientService.GetClient();
-        var result = await httpClient.PostAsync("/v4/emails", content);
-
-        if (!result.IsSuccessStatusCode)
-        {
-            Log.Error(@"Sending bulk emails failed. {0}", result.StatusCode);
-            result.EnsureSuccessStatusCode();
-        }
-
-        return await result.Content.ReadAsStringAsync();
+        EmailMessageData messageData = emailData.ConvertToEmailData();
+        return await Send("emails", messageData, emailData.Attachments, "bulk emails");
     }
 
     [McpServerTool, Description("Send transactional email")]
     public async Task<string> SendTransactionalEmail(InputEmailData data)
     {
-        data = await VerifySender(data);
+        data = VerifySender(data);
 
+        TransactionalEmailMessageData emailData = data.ConvertToTransactionalEmailData();
+        return await Send("emails/transactional", emailData, data.Attachments, "transactional email");
+    }
+
+    /// <summary>
+    /// Sends the message as JSON, or, with attachments, as multipart/form-data to the with-attachments endpoint:
+    /// a "message" part with the JSON and one "attachments" part per file.
+    /// Returns the API's data: {TransactionId, MessageId}.
+    /// </summary>
+    private async Task<string> Send(string path, EmailMessageCore message, List<File>? attachments, string kind)
+    {
         using var httpClient = httpClientService.GetClient();
-        TransactionalEmailMessageData emailData = (TransactionalEmailMessageData) await ApplyTemplate(data?.ConvertToTransactionalEmailData(), data?.TemplateName);
+        using var jsonContent = mcpSerializationService.ToJsonContent(message);
 
-        using var jsonContent = mcpSerializationService.ToJsonContent(emailData!);
-        var result = await httpClient.PostAsync("v4/email/transactional", jsonContent);
+        HttpResponseMessage result;
+        if (attachments is { Count: > 0 })
+        {
+            using var multipartContent = new MultipartFormDataContent();
+            multipartContent.Add(jsonContent, "message");
+            foreach (var file in attachments)
+            {
+                var fileContent = new ByteArrayContent(file.Data ?? []);
+                fileContent.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
+                multipartContent.Add(fileContent, "attachments", string.IsNullOrWhiteSpace(file.FileName) ? "attachment" : file.FileName);
+            }
+
+            result = await httpClient.PostAsync(path + "/with-attachments", multipartContent);
+        }
+        else
+        {
+            result = await httpClient.PostAsync(path, jsonContent);
+        }
 
         if (!result.IsSuccessStatusCode)
         {
-            Log.Error(@"Sending transactional email failed. {0}", result.StatusCode);
-            result.EnsureSuccessStatusCode();
+            Log.Error(@"Sending {0} failed. {1}", kind, result.StatusCode);
         }
 
-        return await result.Content.ReadAsStringAsync();
+        return await result.ReadDataJsonAsync();
     }
 
-    private async Task<EmailMessageCore> ApplyTemplate(EmailMessageCore messageData, string? templateName)
-    {
-        if (string.IsNullOrEmpty(templateName))
-            return messageData;
-
-        var template = await templatesManagement.GetTemplateDetails(templateName);
-        if (template is not null)
-            messageData.ApplyTemplate(template);
-
-        return messageData;
-    }
-
-    private async Task<InputEmailData> VerifySender(InputEmailData data)
+    /// <summary>
+    /// API v5 has no account endpoint, so the server can't look up the account's default sender any more.
+    /// Without From, the API takes the sender from the template named in TemplateName.
+    /// </summary>
+    private static InputEmailData VerifySender(InputEmailData data)
     {
         if (data is null)
         {
             Log.Error("No input data provided");
-            throw new ArgumentNullException(nameof(data), "No input data provided");
+            throw new McpException("No input data provided");
         }
 
-        if (string.IsNullOrEmpty(data!.From))
+        if (string.IsNullOrWhiteSpace(data.From) && string.IsNullOrWhiteSpace(data.TemplateName))
         {
-            var details = await accountDataService.GetDetails();
-            if (details is null)
-            {
-                Log.Error("Failed to get account details");
-                throw new Exception("Failed to get account details");
-            }
-
-            if (string.IsNullOrEmpty(details!.DefaultSender))
-            {
-                Log.Error("No sender provided. Please provide sender in input data or in account settings.");
-                throw new Exception("Can't send email with empty sender. Please provide sender in input data or in account settings.");
-            }
-
-            data!.From = details!.DefaultSender;
+            Log.Error("No sender provided.");
+            throw new McpException("Can't send email with empty sender. Please provide the sender (an address on a verified domain) in input data, or a template that has a sender.");
         }
 
         return data;
     }
 }
-

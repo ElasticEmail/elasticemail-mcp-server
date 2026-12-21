@@ -7,19 +7,19 @@ public class EmailOptions
     /// <summary>
     /// By how long should an e-mail be delayed (in minutes). Maximum is 35 days.
     /// </summary>
-    public int? TimeOffset { get; set; }
+    public int? DelayMinutes { get; set; }
     /// <summary>
     ///
     /// </summary>
-    public string PoolName { get; set; }
+    public string? PoolName { get; set; }
     /// <summary>
     ///
     /// </summary>
-    public string ChannelName { get; set; }
+    public string? ChannelName { get; set; }
     /// <summary>
     ///
     /// </summary>
-    public EncodingType Encoding { get; set; }
+    public EncodingType? Encoding { get; set; }
     /// <summary>
     ///
     /// </summary>

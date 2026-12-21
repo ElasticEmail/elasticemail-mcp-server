@@ -22,13 +22,15 @@ public class TemplatesManagement(IHttpClientService httpClientService, ITemplate
         templateTypes ??= [TemplateType.RawHTML, TemplateType.DragDropEditor, TemplateType.TemplateEditor];
         using HttpClient httpClient = httpClientService.GetClient();
 
-        var result = await httpClient.GetAsync("/v4/templates?scopeType=" + string.Join(",", scopes)
-                                                                          + "&templateTypes=" + string.Join(",", templateTypes));
+        // API v5 takes array query parameters repeated: scopeType=Personal&scopeType=Global
+        var query = scopes.Select(scope => "scopeType=" + scope)
+            .Concat(templateTypes.Select(type => "templateTypes=" + type));
+        var result = await httpClient.GetAsync("templates?" + string.Join("&", query));
         if (!result.IsSuccessStatusCode)
         {
             Log.Error("Failed to fetch templates. {0}", result.StatusCode);
         }
 
-        return await result.Content.ReadAsStringAsync();
+        return await result.ReadListJsonAsync();
     }
 }

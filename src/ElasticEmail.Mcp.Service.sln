@@ -5,6 +5,8 @@ VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ElasticEmail.Mcp.Service", "ElasticEmail.Mcp.Service.csproj", "{3D16EBB9-F49E-4293-BD61-53E2537B741D}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ElasticEmail.Mcp.Service.Tests", "..\tests\ElasticEmail.Mcp.Service.Tests\ElasticEmail.Mcp.Service.Tests.csproj", "{4BD383B3-AFD4-4E96-A7D7-FB000DC3B57B}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -27,6 +29,18 @@ Global
 		{3D16EBB9-F49E-4293-BD61-53E2537B741D}.Release|x64.Build.0 = Release|Any CPU
 		{3D16EBB9-F49E-4293-BD61-53E2537B741D}.Release|x86.ActiveCfg = Release|Any CPU
 		{3D16EBB9-F49E-4293-BD61-53E2537B741D}.Release|x86.Build.0 = Release|Any CPU
+		{4BD383B3-AFD4-4E96-A7D7-FB000DC3B57B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{4BD383B3-AFD4-4E96-A7D7-FB000DC3B57B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{4BD383B3-AFD4-4E96-A7D7-FB000DC3B57B}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{4BD383B3-AFD4-4E96-A7D7-FB000DC3B57B}.Debug|x64.Build.0 = Debug|Any CPU
+		{4BD383B3-AFD4-4E96-A7D7-FB000DC3B57B}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{4BD383B3-AFD4-4E96-A7D7-FB000DC3B57B}.Debug|x86.Build.0 = Debug|Any CPU
+		{4BD383B3-AFD4-4E96-A7D7-FB000DC3B57B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{4BD383B3-AFD4-4E96-A7D7-FB000DC3B57B}.Release|Any CPU.Build.0 = Release|Any CPU
+		{4BD383B3-AFD4-4E96-A7D7-FB000DC3B57B}.Release|x64.ActiveCfg = Release|Any CPU
+		{4BD383B3-AFD4-4E96-A7D7-FB000DC3B57B}.Release|x64.Build.0 = Release|Any CPU
+		{4BD383B3-AFD4-4E96-A7D7-FB000DC3B57B}.Release|x86.ActiveCfg = Release|Any CPU
+		{4BD383B3-AFD4-4E96-A7D7-FB000DC3B57B}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

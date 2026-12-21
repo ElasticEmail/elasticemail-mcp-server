@@ -6,5 +6,5 @@ public abstract class EmailMessageCore
     /// <summary>
     /// E-mail configuration
     /// </summary>
-    public EmailOptions Options { get; set; }
+    public EmailOptions? Options { get; set; }
 }

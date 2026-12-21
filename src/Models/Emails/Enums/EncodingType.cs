@@ -8,19 +8,14 @@ public enum EncodingType
     UserProvided = -1,
 
     /// <summary>
-    /// No endcoding is set for the email.
+    /// Encoding of the email is in 7bit format.
     /// </summary>
-    None = 0,
+    SevenBit = 1,
 
     /// <summary>
-    /// Encoding of the email is in Raw7bit format.
+    /// Encoding of the email is in 8bit format.
     /// </summary>
-    Raw7bit = 1,
-
-    /// <summary>
-    /// Encoding of the email is in Raw8bit format.
-    /// </summary>
-    Raw8bit = 2,
+    EightBit = 2,
 
     /// <summary>
     /// Encoding of the email is in QuotedPrintable format.
